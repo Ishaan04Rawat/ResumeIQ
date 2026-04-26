@@ -1,0 +1,159 @@
+.resume-renderer-container {
+  width: 794px; /* A4 width roughly at 96dpi */
+  min-height: 1123px; /* A4 height */
+  background: white;
+  margin: 0 auto;
+  padding: 3rem;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  color: #1a1a1a;
+  font-family: Arial, Helvetica, sans-serif;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.resume-header {
+  text-align: center;
+  margin-bottom: 1.5rem;
+
+  h1 {
+    font-size: 24px;
+    font-weight: bold;
+    margin: 0 0 0.5rem 0;
+  }
+
+  p {
+    font-size: 13px;
+    color: #4b5563;
+    margin: 0;
+  }
+}
+
+.resume-section {
+  margin-bottom: 1.25rem;
+
+  .resume-section-title {
+    font-size: 12px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid #1a1a1a;
+    padding-bottom: 2px;
+    margin: 1.5rem 0 0.5rem 0;
+  }
+}
+
+.resume-item {
+  margin-bottom: 0.75rem;
+
+  .resume-item-header-group {
+    font-size: 13px;
+    font-weight: bold;
+    margin: 0 0 0.25rem 0;
+
+    .highlight-line--header {
+      margin-bottom: 1px;
+    }
+  }
+
+  .resume-bullets {
+    margin: 0;
+    padding-left: 1.25rem;
+    list-style-type: disc;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+}
+
+/* Highlighted Lines */
+.highlight-line {
+  position: relative;
+  border-radius: 2px;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  padding: 1px 0;
+  margin-bottom: 2px;
+
+  &--red {
+    background-color: rgba(239, 68, 68, 0.4);
+    border-left: 3px solid #ef4444;
+    padding-left: 6px;
+  }
+
+  &--yellow {
+    background-color: rgba(249, 115, 22, 0.35); /* Orangish yellow */
+    border-left: 3px solid #f97316;
+    padding-left: 6px;
+  }
+
+  &--green {
+    /* Kept clean to avoid clutter, as requested previously */
+    background-color: transparent; 
+  }
+
+  &--dimmed {
+    opacity: 0.3;
+  }
+}
+
+.highlight-tooltip {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  margin-left: 12px;
+  z-index: 50;
+  width: 280px;
+  background-color: #111827;
+  color: white;
+  border-radius: 8px;
+  padding: 1rem;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+  font-size: 12px;
+  cursor: default;
+
+  .tooltip-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    text-transform: capitalize;
+
+    &--red { background-color: #ef4444; color: white; }
+    &--yellow { background-color: #f97316; color: white; }
+    &--green { background-color: #22c55e; color: white; }
+  }
+
+  .tooltip-reason {
+    color: #d1d5db;
+    line-height: 1.4;
+    margin: 0 0 10px 0;
+  }
+
+  .tooltip-suggestion-box {
+    background-color: #1f2937;
+    border-radius: 6px;
+    padding: 10px;
+
+    .suggestion-header {
+      color: #2dd4bf;
+      font-weight: 600;
+      margin: 0 0 4px 0;
+    }
+
+    .suggestion-text {
+      color: #e5e7eb;
+      line-height: 1.4;
+      margin: 0 0 8px 0;
+    }
+
+    .suggestion-copy-btn {
+      background: none;
+      border: none;
+      color: #9ca3af;
+      cursor: pointer;
+      font-size: 11px;
+      padding: 0;
+      &:hover { color: white; }
+    }
+  }
+}

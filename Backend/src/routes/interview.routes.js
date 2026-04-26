@@ -2,6 +2,10 @@ const express = require("express")
 const authMiddleware = require("../middlewares/auth.middleware")
 const interviewController = require("../controllers/interview.controller")
 const upload = require("../middlewares/file.middleware")
+const { GoogleGenAI } = require("@google/genai")
+const HeatmapModel = require("../models/heatmap.model")
+
+const genAI = new GoogleGenAI({ apiKey: process.env.GOOGLE_GENAI_API_KEY })
 
 const interviewRouter = express.Router()
 
@@ -38,5 +42,18 @@ interviewRouter.get("/", authMiddleware.authUser, interviewController.getAllInte
 interviewRouter.post("/resume/pdf/:interviewReportId", authMiddleware.authUser, interviewController.generateResumePdfController)
 
 
+/**
+ * @route POST /api/interview/generate-heatmap/:interviewId
+ * @description generate heatmap for an existing interview report.
+ * @access private
+ */
+interviewRouter.post("/generate-heatmap/:interviewId", authMiddleware.authUser, interviewController.generateHeatmapForReportController)
+
+/**
+ * @route GET /api/interview/resume/original/:interviewId
+ * @description get original uploaded resume PDF.
+ * @access private
+ */
+interviewRouter.get("/resume/original/:interviewId", authMiddleware.authUser, interviewController.getOriginalResumeController)
 
 module.exports = interviewRouter

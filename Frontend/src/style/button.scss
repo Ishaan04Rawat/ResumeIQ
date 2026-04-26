@@ -1,20 +1,76 @@
-.button{
+/* ─── Button Base ─────────────────────────────────────────────────────────── */
+.button {
+  border: none;
+  outline: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 0.88rem;
+  letter-spacing: 0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition:
+    transform var(--ease-fast),
+    box-shadow var(--ease-fast),
+    filter var(--ease-fast),
+    opacity var(--ease-fast);
+  position: relative;
+  overflow: hidden;
 
-    border: none;
-    outline: none;
-    padding-inline: 1.5rem;
-    padding-block: 0.75rem;
-    border-radius: 1rem;
-    cursor: pointer;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      120deg,
+      transparent 0%,
+      rgba(255,255,255,0.22) 50%,
+      transparent 100%
+    );
+    transform: translateX(-120%);
+    transition: transform 400ms ease;
+  }
 
-    transition: all 0.3s ease-in-out;
+  &:hover::after {
+    transform: translateX(120%);
+  }
 
-    &.primary-button{
-        background-color: #e1034d;
-        color: white;
+  &:active {
+    transform: scale(0.97);
+  }
+
+  &.primary-button {
+    background: var(--grad);
+    color: #ffffff;
+    box-shadow: 0 4px 20px rgba(0, 212, 170, 0.28);
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(0, 212, 170, 0.38);
+      filter: brightness(1.06);
     }
+  }
 
-    &:active{
-        transform: scale(0.9);
+  &.secondary-button {
+    background: var(--bg-card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+
+    &:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-md);
+      border-color: rgba(0, 212, 170, 0.4);
     }
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
 }

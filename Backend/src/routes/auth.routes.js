@@ -35,5 +35,19 @@ authRouter.get("/logout", authController.logoutUserController)
  */
 authRouter.get("/get-me", authMiddleware.authUser, authController.getMeController)
 
+/**
+ * @route PUT /api/auth/profile
+ * @description update current user profile
+ * @access private
+ */
+authRouter.put("/profile", authMiddleware.authUser, authController.updateProfileController)
+
+/**
+ * @route PUT /api/auth/change-password
+ * @description change current user password
+ * @access private
+ */
+authRouter.put("/change-password", authMiddleware.authUser, authController.changePasswordController)
+
 
 module.exports = authRouter

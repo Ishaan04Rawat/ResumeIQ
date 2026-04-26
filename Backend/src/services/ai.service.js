@@ -1,88 +1,121 @@
-const { GoogleGenAI } = require("@google/genai")
-const { z } = require("zod")
-const { zodToJsonSchema } = require("zod-to-json-schema")
-const puppeteer = require("puppeteer")
+const { GoogleGenAI } = require("@google/genai");
+const { z } = require("zod");
+const { zodToJsonSchema } = require("zod-to-json-schema");
+const puppeteer = require("puppeteer");
+const axios = require("axios");
+
+const ML_SERVICE = "http://localhost:8000";
 
 const ai = new GoogleGenAI({
-    apiKey: process.env.GOOGLE_GENAI_API_KEY
-})
+  apiKey: process.env.GOOGLE_GENAI_API_KEY,
+});
 
+function getInterviewReportSchema({
+  technicalQuestionCount,
+  behavioralQuestionCount,
+  roadmapDayCount,
+}) {
+  const questionSchema = z.object({
+    question: z.string().describe("Question to ask in interview"),
+    intention: z.string().describe("Why interviewer asks this question"),
+    answer: z.string().describe("How candidate should answer this question"),
+  });
 
-const interviewReportSchema = z.object({
-    matchScore: z.number().describe("A score between 0 and 100 indicating how well the candidate's profile matches the job describe"),
-    technicalQuestions: z.array(z.object({
-        question: z.string().describe("The technical question can be asked in the interview"),
-        intention: z.string().describe("The intention of interviewer behind asking this question"),
-        answer: z.string().describe("How to answer this question, what points to cover, what approach to take etc.")
-    })).describe("Technical questions that can be asked in the interview along with their intention and how to answer them"),
-    behavioralQuestions: z.array(z.object({
-        question: z.string().describe("The technical question can be asked in the interview"),
-        intention: z.string().describe("The intention of interviewer behind asking this question"),
-        answer: z.string().describe("How to answer this question, what points to cover, what approach to take etc.")
-    })).describe("Behavioral questions that can be asked in the interview along with their intention and how to answer them"),
-    skillGaps: z.array(z.object({
-        skill: z.string().describe("The skill which the candidate is lacking"),
-        severity: z.enum([ "low", "medium", "high" ]).describe("The severity of this skill gap, i.e. how important is this skill for the job and how much it can impact the candidate's chances")
-    })).describe("List of skill gaps in the candidate's profile along with their severity"),
-    preparationPlan: z.array(z.object({
-        day: z.number().describe("The day number in the preparation plan, starting from 1"),
-        focus: z.string().describe("The main focus of this day in the preparation plan, e.g. data structures, system design, mock interviews etc."),
-        tasks: z.array(z.string()).describe("List of tasks to be done on this day to follow the preparation plan, e.g. read a specific book or article, solve a set of problems, watch a video etc.")
-    })).describe("A day-wise preparation plan for the candidate to follow in order to prepare for the interview effectively"),
-    title: z.string().describe("The title of the job for which the interview report is generated"),
-})
+  return z.object({
+    technicalQuestions: z
+      .array(questionSchema)
+      .length(technicalQuestionCount)
+      .describe(`Exactly ${technicalQuestionCount} technical questions`),
+    behavioralQuestions: z
+      .array(questionSchema)
+      .length(behavioralQuestionCount)
+      .describe(`Exactly ${behavioralQuestionCount} behavioral questions`),
+    preparationPlan: z
+      .array(
+        z.object({
+          day: z
+            .number()
+            .describe("Day number in preparation plan, starting from 1"),
+          focus: z.string().describe("Main focus for this day"),
+          tasks: z.array(z.string()).describe("Actionable tasks for this day"),
+        }),
+      )
+      .length(roadmapDayCount)
+      .describe(`Exactly ${roadmapDayCount} days preparation plan`),
+    title: z.string().describe("Job title for which report is generated"),
+  });
+}
 
-async function generateInterviewReport({ resume, selfDescription, jobDescription }) {
-
-
-    const prompt = `Generate an interview report for a candidate with the following details:
+async function generateInterviewReport({
+  resume,
+  selfDescription,
+  jobDescription,
+  technicalQuestionCount,
+  behavioralQuestionCount,
+  roadmapDayCount,
+}) {
+        const prompt = `Generate an interview preparation report for a candidate with the following details:
                         Resume: ${resume}
                         Self Description: ${selfDescription}
                         Job Description: ${jobDescription}
-`
+                        
+                        Requirements:
+                        - Return exactly ${technicalQuestionCount} technical questions likely to be asked in the interview.
+                        - Return exactly ${behavioralQuestionCount} behavioral questions likely to be asked.
+                        - Return exactly ${roadmapDayCount} preparation plan days with actionable tasks.
+                        - Keep the output concise, practical, and role-specific.
+`;
 
-    const response = await ai.models.generateContent({
-        model: "gemini-3-flash-preview",
-        contents: prompt,
-        config: {
-            responseMimeType: "application/json",
-            responseSchema: zodToJsonSchema(interviewReportSchema),
-        }
-    })
+  const interviewReportSchema = getInterviewReportSchema({
+    technicalQuestionCount,
+    behavioralQuestionCount,
+    roadmapDayCount,
+  });
 
-    return JSON.parse(response.text)
+  const response = await ai.models.generateContent({
+    model: "gemini-flash-latest",
+    contents: prompt,
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: zodToJsonSchema(interviewReportSchema),
+    },
+  });
 
-
+  return JSON.parse(response.text);
 }
 
-
-
 async function generatePdfFromHtml(htmlContent) {
-    const browser = await puppeteer.launch()
-    const page = await browser.newPage();
-    await page.setContent(htmlContent, { waitUntil: "networkidle0" })
+  const browser = await puppeteer.launch();
+  const page = await browser.newPage();
+  await page.setContent(htmlContent, { waitUntil: "networkidle0" });
+  // Wait an extra second to guarantee Tailwind CDN has dynamically injected the styles
+  await new Promise(resolve => setTimeout(resolve, 1000));
 
-    const pdfBuffer = await page.pdf({
-        format: "A4", margin: {
-            top: "20mm",
-            bottom: "20mm",
-            left: "15mm",
-            right: "15mm"
-        }
-    })
+  const pdfBuffer = await page.pdf({
+    format: "A4",
+    margin: {
+      top: "20mm",
+      bottom: "20mm",
+      left: "15mm",
+      right: "15mm",
+    },
+  });
 
-    await browser.close()
+  await browser.close();
 
-    return pdfBuffer
+  return pdfBuffer;
 }
 
 async function generateResumePdf({ resume, selfDescription, jobDescription }) {
+  const resumePdfSchema = z.object({
+    html: z
+      .string()
+      .describe(
+        "The HTML content of the resume which can be converted to PDF using any library like puppeteer",
+      ),
+  });
 
-    const resumePdfSchema = z.object({
-        html: z.string().describe("The HTML content of the resume which can be converted to PDF using any library like puppeteer")
-    })
-
-    const prompt = `Generate resume for a candidate with the following details:
+  const prompt = `Generate resume for a candidate with the following details:
                         Resume: ${resume}
                         Self Description: ${selfDescription}
                         Job Description: ${jobDescription}
@@ -93,24 +126,166 @@ async function generateResumePdf({ resume, selfDescription, jobDescription }) {
                         you can highlight the content using some colors or different font styles but the overall design should be simple and professional.
                         The content should be ATS friendly, i.e. it should be easily parsable by ATS systems without losing important information.
                         The resume should not be so lengthy, it should ideally be 1-2 pages long when converted to PDF. Focus on quality rather than quantity and make sure to include all the relevant information that can increase the candidate's chances of getting an interview call for the given job description.
-                    `
+                    `;
 
-    const response = await ai.models.generateContent({
-        model: "gemini-3-flash-preview",
-        contents: prompt,
-        config: {
-            responseMimeType: "application/json",
-            responseSchema: zodToJsonSchema(resumePdfSchema),
-        }
-    })
+  const response = await ai.models.generateContent({
+    model: "gemini-flash-latest",
+    contents: prompt,
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: zodToJsonSchema(resumePdfSchema),
+    },
+  });
 
+  const jsonContent = JSON.parse(response.text);
 
-    const jsonContent = JSON.parse(response.text)
+  const pdfBuffer = await generatePdfFromHtml(jsonContent.html);
 
-    const pdfBuffer = await generatePdfFromHtml(jsonContent.html)
-
-    return pdfBuffer
-
+  return pdfBuffer;
 }
 
-module.exports = { generateInterviewReport, generateResumePdf }
+async function generateHeatmapAnalysis({ resumeText, jobDescription }) {
+  const heatmapSchema = z.object({
+    lines: z.array(
+      z.object({
+        line_index: z.number().describe("The exact line index [N] given in the prompt"),
+        text: z.string().describe("Exact sentence copied from resume"),
+        score: z.enum(["red", "yellow", "green"]).describe("Score based on metrics, action verbs, and keywords"),
+        reason: z.string().describe("One line explanation for the score"),
+        suggestion: z.string().describe("Improved version of this line"),
+        issue_type: z.enum(["passive_language", "no_quantification", "weak_verb", "missing_keywords", "good"])
+      })
+    ),
+    summary: z.object({
+      overall_score: z.number().min(0).max(100),
+      red_count: z.number(),
+      yellow_count: z.number(),
+      green_count: z.number(),
+      top_issues: z.array(z.string()),
+      quick_wins: z.array(z.string())
+    })
+  });
+
+  const linesArray = resumeText.split('\n').filter(l => l.trim() !== '');
+  const numberedResume = linesArray.map((line, i) => `[${i}] ${line}`).join('\n');
+
+  const prompt = `
+  Analyze every bullet point and sentence in this resume against the job description.
+  
+  Scoring rules:
+  - GREEN: has action verb + quantified result + JD keyword match
+  - YELLOW: missing quantification OR slightly passive language OR partial JD keyword match
+  - RED: passive voice, no numbers/metrics, vague verbs, missing JD keywords entirely
+  
+  Only analyze bullet points and content lines. Skip headers, names, contact info, dates.
+  Match line_index exactly to the [N] prefix given in the RESUME text.
+
+  JOB DESCRIPTION: 
+  ${jobDescription}
+  
+  RESUME (numbered): 
+  ${numberedResume}
+  `;
+
+  const response = await ai.models.generateContent({
+    model: "gemini-flash-latest",
+    contents: prompt,
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: zodToJsonSchema(heatmapSchema),
+    },
+  });
+
+  return JSON.parse(response.text);
+}
+
+/**
+ * Call the Python ML scoring service for deterministic resume scoring.
+ */
+async function getDeepScore(resumeText, jdText, parsedResume = {}) {
+  try {
+    const response = await axios.post(
+      `${ML_SERVICE}/deep-score`,
+      {
+        resume_text: resumeText,
+        jd_text: jdText,
+        parsed_resume: parsedResume
+      },
+      { timeout: 60000 }
+    );
+    return response.data;
+  } catch (error) {
+    console.error("ML service error:", error.message);
+    throw new Error("Scoring service unavailable");
+  }
+}
+
+async function generateStructuredResume({ rawInfo, jobDescription }) {
+  const structuredResumeSchema = z.object({
+    personal: z.object({
+      name: z.string().describe("Full name"),
+      email: z.string(),
+      phone: z.string(),
+      linkedin: z.string(),
+      location: z.string(),
+      summary: z.string().describe("A strong, professional summary tailored to the job description (2-3 sentences max).")
+    }),
+    experience: z.array(
+      z.object({
+        company: z.string(),
+        title: z.string(),
+        location: z.string(),
+        startDate: z.string().describe("e.g., Jan 2020"),
+        endDate: z.string().describe("e.g., Present or Dec 2023"),
+        bullets: z.array(z.string()).describe("3-5 highly professional, ATS-optimized bullet points focusing on impact and metrics. Must be tailored to the provided Job Description.")
+      })
+    ),
+    education: z.array(
+      z.object({
+        school: z.string(),
+        degree: z.string(),
+        field: z.string(),
+        startDate: z.string(),
+        endDate: z.string(),
+        gpa: z.string().optional()
+      })
+    ),
+    projects: z.array(
+      z.object({
+        name: z.string(),
+        link: z.string().optional(),
+        bullets: z.array(z.string()).describe("1-3 professional bullet points describing the project and technical details.")
+      })
+    ),
+    skills: z.string().describe("A comma-separated string of highly relevant skills extracted from the raw info that match the job description.")
+  });
+
+  const prompt = `You are an expert Executive Resume Writer. Your task is to take the user's messy, unstructured raw notes/experience dump, and transform it into a perfectly formatted, highly professional resume tailored strictly to the Target Job Description.
+  
+Raw Information:
+${rawInfo}
+
+Target Job Description:
+${jobDescription}
+
+Instructions:
+1. Extract all personal contact info, experience, education, projects, and skills.
+2. Rewrite the experience bullet points to be incredibly strong. Start each with a strong action verb, include metrics/numbers where possible, and highlight achievements. If a Job Description is provided, tailor the content strictly to it; otherwise, generate a high-quality general professional resume.
+3. Write a compelling summary.
+4. Ensure the output strictly follows the JSON schema.
+5. If some fields (like linkedin, gpa, or link) are not provided in the raw info, leave them as empty strings.
+6. Make sure the skills are just a single comma-separated string (e.g. "React, Node.js, Python, AWS").`;
+
+  const response = await ai.models.generateContent({
+    model: "gemini-flash-latest",
+    contents: prompt,
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: zodToJsonSchema(structuredResumeSchema),
+    },
+  });
+
+  return JSON.parse(response.text);
+}
+
+module.exports = { generateInterviewReport, generateResumePdf, generateHeatmapAnalysis, getDeepScore, generatePdfFromHtml, generateStructuredResume };

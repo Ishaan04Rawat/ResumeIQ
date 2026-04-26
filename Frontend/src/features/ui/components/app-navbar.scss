@@ -1,0 +1,278 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   APP NAVBAR — Frosted glass, gradient logo, sticky
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.app-navbar {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  z-index: 1000 !important;
+  padding: 0 1.5rem;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--nav-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border-bottom: 1px solid var(--nav-border);
+  transition:
+    background var(--ease-theme),
+    border-color var(--ease-theme),
+    box-shadow var(--ease-base);
+}
+
+.app-navbar:hover {
+  box-shadow: 0 4px 24px rgba(0, 212, 170, 0.06);
+}
+
+/* ─── Brand ───────────────────────────────────────────────────────────────── */
+.app-navbar .brand-left {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.app-navbar .brand-name {
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 1.18rem;
+  font-weight: 800;
+  font-family: inherit;
+  letter-spacing: -0.03em;
+  /* Gradient logo text */
+  background: var(--grad);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  transition: filter var(--ease-fast);
+
+  &:hover {
+    filter: brightness(1.15);
+  }
+}
+
+/* ─── Nav Tabs ────────────────────────────────────────────────────────────── */
+.app-navbar .tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.app-navbar .tabs a {
+  text-decoration: none;
+  color: var(--text-muted);
+  padding: 0.42rem 0.85rem;
+  border-radius: var(--radius-btn);
+  font-size: 0.875rem;
+  font-weight: 500;
+  position: relative;
+  transition:
+    color var(--ease-fast),
+    background var(--ease-fast);
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0.6rem;
+    right: 0.6rem;
+    bottom: -1px;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--grad);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--ease-base);
+  }
+
+  &:hover {
+    color: var(--text);
+    background: var(--grad-soft);
+  }
+
+  &.active {
+    color: var(--text);
+    font-weight: 600;
+
+    &::after {
+      transform: scaleX(1);
+    }
+  }
+}
+
+/* ─── Nav Right ───────────────────────────────────────────────────────────── */
+.app-navbar .nav-right {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.login-button,
+.signup-button {
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 500;
+  padding: 0.46rem 1rem;
+  border-radius: var(--radius-btn);
+  transition:
+    background var(--ease-fast),
+    color var(--ease-fast),
+    transform var(--ease-fast),
+    box-shadow var(--ease-fast);
+}
+
+.login-button {
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--border);
+
+  &:hover {
+    color: var(--text);
+    background: var(--bg-soft);
+    transform: translateY(-1px);
+  }
+}
+
+.signup-button {
+  color: #fff;
+  background: var(--grad);
+  border: none;
+  box-shadow: 0 2px 12px rgba(0, 212, 170, 0.28);
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 212, 170, 0.40);
+    filter: brightness(1.06);
+  }
+}
+
+/* ─── Avatar & Dropdown ───────────────────────────────────────────────────── */
+.user-menu {
+  position: relative;
+}
+
+.avatar-btn {
+  border: none;
+  outline: none;
+  cursor: pointer;
+  padding: 0.2rem;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: all var(--ease-fast);
+  -webkit-tap-highlight-color: transparent;
+
+  &:focus, &:focus-visible, &:active {
+    outline: none;
+    box-shadow: none;
+  }
+
+  &:hover {
+    transform: translateY(-1px);
+    
+    .avatar-content {
+      box-shadow: 0 4px 12px rgba(0, 212, 170, 0.3);
+    }
+    
+    .chevron-icon {
+      color: var(--text);
+    }
+  }
+
+  .chevron-icon {
+    color: var(--text-faint);
+    transition: all 0.3s var(--ease-base);
+    display: block;
+    margin-top: 1px; /* Visual center tweak */
+    
+    &.open {
+      transform: rotate(180deg);
+      color: var(--accent-1);
+    }
+  }
+}
+
+.avatar-content {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: var(--grad);
+  color: white;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.avatar-content img,
+.avatar-content .avatar-text {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatar-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-dropdown {
+  position: absolute;
+  top: calc(100% + 0.6rem);
+  right: 0;
+  min-width: 175px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xl);
+  padding: 0.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  animation: scale-in 180ms ease;
+  transform-origin: top right;
+
+  button {
+    border: none;
+    background: transparent;
+    border-radius: calc(var(--radius-card) - 4px);
+    text-align: left;
+    padding: 0.58rem 0.75rem;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background var(--ease-fast), color var(--ease-fast);
+
+    &:hover {
+      background: var(--grad-soft);
+      color: var(--accent-1);
+    }
+
+    &:last-child:hover {
+      color: #ef4444;
+      background: rgba(239, 68, 68, 0.08);
+    }
+  }
+}
+
+/* ─── Responsive ──────────────────────────────────────────────────────────── */
+@media (max-width: 860px) {
+  .app-navbar .tabs {
+    display: none;
+  }
+}

@@ -1,20 +1,29 @@
 import { useAuth } from "../hooks/useAuth";
 import { Navigate } from "react-router";
-import React from 'react'
+import React from "react";
 
-const Protected = ({children}) => {
-    const { loading,user } = useAuth()
+const Protected = ({ children }) => {
+  const { loading, user } = useAuth();
 
+  if (loading) {
+    return (
+      <main className="loading-screen">
+        <div className="loading-card">
+          <div className="loader" />
+          <h2 className="loading-title">Loading your workspace</h2>
+          <p className="loading-text">
+            Checking your session and fetching your data.
+          </p>
+        </div>
+      </main>
+    );
+  }
 
-    if(loading){
-        return (<main><h1>Loading...</h1></main>)
-    }
+  if (!user) {
+    return <Navigate to={"/login"} />;
+  }
 
-    if(!user){
-        return <Navigate to={'/login'} />
-    }
-    
-    return children
-}
+  return children;
+};
 
-export default Protected
+export default Protected;

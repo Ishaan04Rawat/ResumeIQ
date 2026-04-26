@@ -1,4 +1,4 @@
-import { getAllInterviewReports, generateInterviewReport, getInterviewReportById, generateResumePdf } from "../services/interview.api"
+import { getAllInterviewReports, generateInterviewReport, getInterviewReportById, generateResumePdf, backfillHeatmap, fetchOriginalResumePdf } from "../services/interview.api"
 import { useContext, useEffect } from "react"
 import { InterviewContext } from "../interview.context"
 import { useParams } from "react-router"
@@ -13,53 +13,62 @@ export const useInterview = () => {
         throw new Error("useInterview must be used within an InterviewProvider")
     }
 
-    const { loading, setLoading, report, setReport, reports, setReports } = context
+    const { loading, setLoading, loadingMessage, setLoadingMessage, report, setReport, reports, setReports } = context
 
-    const generateReport = async ({ jobDescription, selfDescription, resumeFile }) => {
+    const generateReport = async ({ jobDescription, selfDescription, resumeFile, technicalQuestionCount, behavioralQuestionCount, roadmapDayCount }) => {
+        setLoadingMessage("Analysing resume and generating report")
         setLoading(true)
-        let response = null
         try {
-            response = await generateInterviewReport({ jobDescription, selfDescription, resumeFile })
+            const response = await generateInterviewReport({
+                jobDescription,
+                selfDescription,
+                resumeFile,
+                technicalQuestionCount,
+                behavioralQuestionCount,
+                roadmapDayCount
+            })
             setReport(response.interviewReport)
+            return response.interviewReport
         } catch (error) {
-            console.log(error)
+            throw new Error(error?.response?.data?.message || "Failed to generate interview report.")
         } finally {
             setLoading(false)
+            setLoadingMessage("")
         }
-
-        return response.interviewReport
     }
 
     const getReportById = async (interviewId) => {
+        setLoadingMessage("Loading your interview report")
         setLoading(true)
-        let response = null
         try {
-            response = await getInterviewReportById(interviewId)
+            const response = await getInterviewReportById(interviewId)
             setReport(response.interviewReport)
+            return response.interviewReport
         } catch (error) {
-            console.log(error)
+            throw new Error(error?.response?.data?.message || "Failed to fetch interview report.")
         } finally {
             setLoading(false)
+            setLoadingMessage("")
         }
-        return response.interviewReport
     }
 
     const getReports = async () => {
+        setLoadingMessage("Loading your interview space")
         setLoading(true)
-        let response = null
         try {
-            response = await getAllInterviewReports()
+            const response = await getAllInterviewReports()
             setReports(response.interviewReports)
+            return response.interviewReports
         } catch (error) {
-            console.log(error)
+            throw new Error(error?.response?.data?.message || "Failed to fetch interview reports.")
         } finally {
             setLoading(false)
+            setLoadingMessage("")
         }
-
-        return response.interviewReports
     }
 
     const getResumePdf = async (interviewReportId) => {
+        setLoadingMessage("Downloading your optimised resume")
         setLoading(true)
         let response = null
         try {
@@ -75,17 +84,39 @@ export const useInterview = () => {
             console.log(error)
         } finally {
             setLoading(false)
+            setLoadingMessage("")
         }
     }
 
-    useEffect(() => {
-        if (interviewId) {
-            getReportById(interviewId)
-        } else {
-            getReports()
+    const generateHeatmapForPastReport = async (interviewId) => {
+        setLoadingMessage("Analyzing resume for heatmap...")
+        setLoading(true)
+        try {
+            const response = await backfillHeatmap(interviewId)
+            setReport(prev => ({
+                ...prev,
+                heatmapData: response.heatmapData,
+                heatmapSummary: response.heatmapSummary
+            }))
+            return response
+        } catch (error) {
+            throw new Error(error?.response?.data?.message || "Failed to generate heatmap.")
+        } finally {
+            setLoading(false)
+            setLoadingMessage("")
         }
-    }, [ interviewId ])
+    }
 
-    return { loading, report, reports, generateReport, getReportById, getReports, getResumePdf }
+    const getOriginalResumeBlob = async (interviewId) => {
+        try {
+            const blob = await fetchOriginalResumePdf(interviewId)
+            return window.URL.createObjectURL(new Blob([blob], { type: "application/pdf" }))
+        } catch (error) {
+            console.error("Failed to fetch original resume:", error)
+            return null
+        }
+    }
+
+    return { loading, loadingMessage, report, reports, generateReport, getReportById, getReports, getResumePdf, generateHeatmapForPastReport, getOriginalResumeBlob }
 
 }

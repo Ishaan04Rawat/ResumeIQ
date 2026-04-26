@@ -9,11 +9,14 @@ const api = axios.create({
 /**
  * @description Service to generate interview report based on user self description, resume and job description.
  */
-export const generateInterviewReport = async ({ jobDescription, selfDescription, resumeFile }) => {
+export const generateInterviewReport = async ({ jobDescription, selfDescription, resumeFile, technicalQuestionCount, behavioralQuestionCount, roadmapDayCount }) => {
 
     const formData = new FormData()
     formData.append("jobDescription", jobDescription)
     formData.append("selfDescription", selfDescription)
+    formData.append("technicalQuestionCount", String(technicalQuestionCount))
+    formData.append("behavioralQuestionCount", String(behavioralQuestionCount))
+    formData.append("roadmapDayCount", String(roadmapDayCount))
     formData.append("resume", resumeFile)
 
     const response = await api.post("/api/interview/", formData, {
@@ -55,5 +58,23 @@ export const generateResumePdf = async ({ interviewReportId }) => {
         responseType: "blob"
     })
 
+    return response.data
+}
+
+/**
+ * @description Service to generate heatmap for an existing interview report.
+ */
+export const backfillHeatmap = async (interviewId) => {
+    const response = await api.post(`/api/interview/generate-heatmap/${interviewId}`)
+    return response.data
+}
+
+/**
+ * @description Service to fetch the originally uploaded resume PDF.
+ */
+export const fetchOriginalResumePdf = async (interviewId) => {
+    const response = await api.get(`/api/interview/resume/original/${interviewId}`, {
+        responseType: "blob" // Important for PDF buffers
+    })
     return response.data
 }
